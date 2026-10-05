@@ -681,17 +681,20 @@ const LOGIC={
     }
   },
   burrow(u,dt){
-    if(u.dropX==null)u.dropX=Math.min(G.L.w-150,enemyFront()+160);
+    // auto target tracks the enemy front but never behind us, so it never turns back; a player-set point (dropSet) wins
+    if(!u.dropSet)u.dropX=Math.max(u.x,Math.min(G.L.w-150,enemyFront()+160));
     const dx=u.dropX-u.x; u.dir=dx>=0?1:-1;
     if(Math.abs(dx)>4){ if(!u.halt){u.x+=Math.sign(dx)*Math.min(Math.abs(dx),UNIT.burrow.speed*dt);u.y=gy(u.x);dust(u,dt);} return; }
     surface(u,60); u.dead=true;
     for(const [k,o] of [["ranger",-10],["rocket",0],["ranger",10]]){addUnit(k,u.x+o);G.built++;}
   },
   mole(u,dt){
-    u.retarget-=dt;
-    if(u.retarget<=0||!u.target||u.target.dead){u.retarget=.5;let b=null,bs=0;
-      for(const o of G.units){if(o.dead||o.side>0||o.air||o.dig)continue;const s=o.hp*(o.veh?3:1);if(s>bs){bs=s;b=o;}} u.target=b;}
-    const t=u.target, dx=(t?t.x:Math.min(G.L.w-150,frontLine()+100))-u.x; u.dir=dx>=0?1:-1;
+    // lock onto one target until it dies (re-ranking by current hp made it flip between targets); rank by max hp, nearest wins ties
+    if(!u.target||u.target.dead||u.target.dig){let b=null,bs=0,bd=1e9;
+      for(const o of G.units){if(o.dead||o.side>0||o.air||o.dig)continue;const s=o.max*(o.veh?3:1),d=Math.abs(o.x-u.x);
+        if(s>bs||(s===bs&&d<bd)){bs=s;bd=d;b=o;}} u.target=b;}
+    const t=u.target; if(!t)return;   // nothing to hit: wait in place instead of wandering
+    const dx=t.x-u.x; u.dir=dx>=0?1:-1;
     if(Math.abs(dx)>6){ if(!u.halt){u.x+=Math.sign(dx)*Math.min(Math.abs(dx),UNIT.mole.speed*dt);u.y=gy(u.x);dust(u,dt);} }
     else if(t){u.dead=true;const y=gy(t.x)-4;explosion(t.x,y,55,400,1,true,.5);debris(t.x,y,16);}
   },
@@ -869,10 +872,16 @@ function drawMines(c,cam,vw){
 // underground machine, drawn faintly below the surface line at (0,y) with its dug tunnel trailing behind
 function drawDigger(c,kind,y){
   c.save();c.translate(0,y);
-  if(kind==="mole"){c.beginPath();c.moveTo(-12,-2.5);c.lineTo(4,-2.5);c.lineTo(14,0);c.lineTo(4,2.5);c.lineTo(-12,2.5);c.lineTo(-15,0);c.fill();}
-  else{c.fillRect(-14,-4,16,8);c.beginPath();c.moveTo(2,-4);c.lineTo(13,0);c.lineTo(2,4);c.fill();}
-  c.lineWidth=1;c.setLineDash([3,4]);line(c,-70,0,-17,0);c.setLineDash([]);
-  c.restore();
+  if(kind==="mole"){   // bunker buster: slim bomb, tail fins, amber warhead, thin dotted trace
+    c.fillRect(-14,-2,20,4);c.beginPath();c.moveTo(-14,-2);c.lineTo(-19,-5);c.lineTo(-17,0);c.lineTo(-19,5);c.lineTo(-14,2);c.fill();
+    c.fillStyle=FLARE;c.beginPath();c.moveTo(6,-2.5);c.lineTo(15,0);c.lineTo(6,2.5);c.fill();
+    c.lineWidth=1;c.setLineDash([1,4]);line(c,-70,0,-21,0);
+  }else{               // tunnel squad: bulky borer with three troop ports, wide dashed tunnel
+    c.fillRect(-16,-5,18,10);c.beginPath();c.moveTo(2,-5);c.lineTo(13,0);c.lineTo(2,5);c.fill();
+    c.fillStyle=INK;for(let i=0;i<3;i++)c.fillRect(-13+i*5,-1.5,3,3);
+    c.lineWidth=3;c.setLineDash([6,4]);line(c,-70,0,-18,0);
+  }
+  c.setLineDash([]);c.restore();
 }
 
 // --- silhouettes. Callers set fillStyle/strokeStyle to the side colour; drawings never pick their own body colour.
@@ -964,7 +973,7 @@ function drawUnit(c,u){
   switch(u.type){
     case"ranger":case"grunt":case"rocket":drawSoldier(c,u,u.type);break;
     case"sapper":if(!u.dig)drawSoldier(c,u,"grunt");break;   // hidden while underground: dust is the only tell
-    case"burrow":case"mole":c.globalAlpha=.6;c.translate(u.x,0);c.scale(u.dir,1);drawDigger(c,u.type,gy(u.x)+11);break;
+    case"burrow":case"mole":c.globalAlpha=.8;c.translate(u.x,0);c.scale(u.dir,1);drawDigger(c,u.type,gy(u.x)+11);break;
     case"badger":drawTank(c,u,false);break;
     case"heavy":drawTank(c,u,true);break;
     case"armor":case"flak":case"launcher":drawTruck(c,u,u.type);break;
@@ -1291,7 +1300,7 @@ cv.addEventListener("pointerup",e=>{
   if(pointer.btn===2){if(G.arm)disarm();G.dropFor=null;select(null);return;}
   const wx=G.cam+pointer.x/SCALE,wy=pointer.y/SCALE;
   if(G.arm){const k=G.arm,t=ITEMS[k].target==="ground"?pickUnit(wx,wy,-1,true):null;launch(k,{x:t?t.x:wx,unit:t});return;}
-  if(G.dropFor){G.dropFor.dropX=Math.max(80,Math.min(G.L.w-80,wx));G.dropFor=null;hint("지점을 지정했습니다.",1.2);return;}
+  if(G.dropFor){G.dropFor.dropX=Math.max(80,Math.min(G.L.w-80,wx));G.dropFor.dropSet=true;G.dropFor=null;hint("지점을 지정했습니다.",1.2);return;}
   select(pickUnit(wx,wy,1));
 });
 cv.addEventListener("pointerleave",()=>{pointer.inside=false;});
