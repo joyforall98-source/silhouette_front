@@ -1,4 +1,8 @@
+<!doctype html>
+<html lang="ko">
+<head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Silhouette Front</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -21,6 +25,7 @@
   --f-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
   --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
   color-scheme:dark;
+  scrollbar-color:var(--line) transparent;
 }
 [hidden]{display:none!important}
 html,body{height:100%}
@@ -29,18 +34,19 @@ button{font:inherit;color:inherit}
 button:focus-visible{outline:2px solid var(--flare);outline-offset:2px}
 #app{height:100%;height:100dvh;display:flex;flex-direction:column}
 /* Fixed-height panels: text changes must never resize #field (that reallocates the canvas and makes the screen jump). */
-#top{display:flex;align-items:center;gap:18px;padding:6px 16px;background:var(--dusk-ink);border-bottom:1px solid var(--line);flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;contain:layout paint}
-#top::-webkit-scrollbar{display:none}
+/* The readouts scroll sideways when they don't fit; the controls never scroll away. */
+#top{display:flex;align-items:center;gap:18px;padding:6px 16px;padding:calc(6px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 6px max(16px,env(safe-area-inset-left,0px));background:var(--dusk-ink);border-bottom:1px solid var(--line);contain:layout paint}
+.stats{display:flex;align-items:center;gap:18px;flex:1 1 auto;min-width:0;padding-right:18px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent)}
+.stats::-webkit-scrollbar{display:none}
+.ctl{display:flex;align-items:center;gap:8px;flex:0 0 auto}
 .brand{font-family:var(--f-display);font-size:18px;letter-spacing:.06em;color:var(--flare);white-space:nowrap}
 .stat{display:flex;flex-direction:column;line-height:1.1;min-width:0;flex:0 0 auto}
 #wxStat{min-width:10.5em}
-#top>button,#top>.seg{flex:0 0 auto}
 .stat b{font:600 15px var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
-.stat span{font-size:10.5px;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+.stat span{font-size:11px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
 #hpWrap{width:150px;height:8px;background:var(--deck-2);border-radius:1px;overflow:hidden;margin-top:3px}
 #hpBar{height:100%;width:100%;background:var(--ok);transform-origin:left;transition:transform .2s}
 #hpBar.low{background:var(--hostile)}
-.spacer{flex:1}
 .seg{display:flex;border:1px solid var(--line);border-radius:3px;overflow:hidden}
 .seg button{background:var(--deck);border:0;padding:5px 10px;cursor:pointer;font:600 12px var(--f-mono)}
 .seg button+button{border-left:1px solid var(--line)}
@@ -50,16 +56,20 @@ button:focus-visible{outline:2px solid var(--flare);outline-offset:2px}
 .ghost:disabled{opacity:.4;cursor:default}
 #field{position:relative;flex:1;min-height:0;contain:layout paint}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:default}
+#zoom{position:absolute;top:10px;right:max(10px,env(safe-area-inset-right,0px));z-index:2}
+#zoom button{font-family:var(--f-body)}
 #banner{position:absolute;left:50%;top:18%;transform:translateX(-50%);font-family:var(--f-display);font-size:clamp(28px,5vw,54px);letter-spacing:.08em;color:var(--paper);text-shadow:0 2px 0 var(--dusk-ink);pointer-events:none;opacity:0;transition:opacity .4s;white-space:nowrap}
 #banner small{display:block;text-align:center;font:600 13px var(--f-body);letter-spacing:.2em;color:var(--flare)}
 #banner.show{opacity:1}
 #hint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:rgba(10,9,12,.82);border:1px solid var(--flare);color:var(--paper);padding:6px 14px;border-radius:3px;font-size:13px;pointer-events:none;max-width:calc(100% - 32px);text-align:center}
-#deck{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:12px;padding:8px 16px 10px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));background:var(--deck);border-top:1px solid var(--line);contain:layout paint}
+#deck{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:12px;padding:8px 16px 10px;padding:8px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:var(--deck);border-top:1px solid var(--line);contain:layout paint}
+#cmd{min-width:0}
 #tabs{display:flex;gap:2px;margin-bottom:6px}
 #tabs button{background:transparent;border:0;border-bottom:2px solid transparent;padding:3px 10px 4px;cursor:pointer;color:var(--muted);font-weight:600;font-size:13px}
 #tabs button[aria-selected="true"]{color:var(--paper);border-bottom-color:var(--flare)}
 #tabs .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--flare);margin-left:5px;vertical-align:2px}
-#grid{touch-action:pan-x;display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;padding-bottom:2px;scrollbar-width:thin}
+/* Fixed height with room for the scrollbar, so switching tabs never changes the deck height (and never reallocates the canvas). */
+#grid{touch-action:pan-x;display:flex;align-items:flex-start;gap:6px;height:92px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin}
 .item{position:relative;flex:0 0 92px;height:78px;background:var(--deck-2);border:1px solid var(--line);border-radius:3px;cursor:pointer;padding:0;overflow:hidden;text-align:left}
 .item:hover{border-color:var(--muted)}
 .item canvas{position:absolute;left:0;top:0;width:92px;height:46px}
@@ -111,7 +121,7 @@ button:focus-visible{outline:2px solid var(--flare);outline-offset:2px}
 .howbtn{padding:9px 14px;font:600 13px var(--f-mono);letter-spacing:.06em}
 #ovHelp{z-index:6}
 #ovHelp .howto{grid-template-columns:1fr;gap:10px;font-size:13.5px}
-.sheet p.credit{border-top:1px solid var(--line);padding-top:12px;font-size:11.5px;letter-spacing:.02em;color:var(--muted)}
+.sheet p.credit{border-top:1px solid var(--line);padding-top:12px;font-size:12px;letter-spacing:.02em;color:var(--muted)}
 .credit cite{font-style:italic;color:var(--paper)}
 .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
 .kv div{background:var(--deck-2);padding:10px 12px;border-radius:3px}
@@ -123,33 +133,81 @@ button:focus-visible{outline:2px solid var(--flare);outline-offset:2px}
   #mm{height:40px}
   #side .legend{display:none}
   .brand{display:none}
-  #top{gap:12px}
+  #top,.stats{gap:12px}
   #hpWrap{width:90px}
+  .sheet{padding:18px 16px}
+  .maps{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
 }
+/* Small screens: the menu takes the whole screen. The empty status strip and deck behind it only cost room. */
+@media (max-width:720px),(max-height:480px){#app.menu #top,#app.menu #deck{display:none}}
+/* Phone held upright: readouts on one row, controls on their own row below so pause is always on screen. */
+@media (max-width:720px) and (orientation:portrait){
+  #top{flex-wrap:wrap;row-gap:6px}
+  .stats{flex-basis:100%}
+  .ctl{flex:1 0 100%;justify-content:flex-end}
+}
+/* Fingers need bigger targets than a mouse pointer. */
+@media (pointer:coarse){
+  .seg button{min-width:44px;min-height:44px}
+  #top .ghost,.sheet .ghost,.sheet .hack{min-height:44px}
+  #tabs button{min-height:38px;padding:6px 14px}
+  #info .ghost{min-height:32px}
+}
+/* Phone held sideways: every pixel of height goes to the battlefield. Tabs stand beside the cards, the minimap fills its column. */
+@media (max-height:480px) and (orientation:landscape){
+  #top{padding-top:calc(3px + env(safe-area-inset-top,0px));padding-bottom:3px;gap:12px}
+  .stats{gap:12px}
+  .brand{display:none}
+  #hpWrap{width:90px}
+  .seg button{min-height:38px}
+  #top .ghost{min-height:38px}
+  #deck{grid-template-columns:minmax(0,1fr) 150px;gap:8px;padding-top:4px;padding-bottom:calc(4px + env(safe-area-inset-bottom,0px))}
+  #cmd{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"tabs grid" "info info";column-gap:6px}
+  #tabs{grid-area:tabs;flex-direction:column;gap:0;margin:0}
+  #tabs button{flex:1;min-height:0;padding:0 12px;border-bottom:0;border-radius:3px;text-align:left}
+  #tabs button[aria-selected="true"]{background:var(--deck-2)}
+  #grid{grid-area:grid}
+  #info{grid-area:info;margin-top:3px;height:30px}
+  #info .d{-webkit-line-clamp:1}
+  #side{order:0}
+  #mm{flex:1;height:auto;min-height:0}
+  #side .legend{display:none}
+}
+/* touch browsers draw the scrollbar over the content, so the card row needs no spare room for it */
+@media (max-height:480px) and (orientation:landscape) and (pointer:coarse){#grid{height:80px}}
 @media (prefers-reduced-motion:reduce){#banner{transition:none}}
 </style>
+</head>
+<body>
 
-<div id="app">
+<div id="app" class="menu">
   <div id="top">
     <div class="brand">SILHOUETTE FRONT</div>
-    <div class="stat"><span>크레딧</span><b id="sFunds">0 CR</b></div>
-    <span id="hackBadge" hidden>HACKED</span>
-    <div class="stat"><span>본부 방어력 <em id="sHpTxt" style="font-style:normal"></em></span><div id="hpWrap"><div id="hpBar"></div></div></div>
-    <div class="stat"><span>웨이브</span><b id="sWave">1</b></div>
-    <div class="stat"><span>적 전력</span><b id="sPower">×1.00</b></div>
-    <div class="stat" id="wxStat"><span id="sWxNext">날씨</span><b id="sWx">맑음</b></div>
-    <div class="stat"><span>처치</span><b id="sKills">0</b></div>
-    <div class="spacer"></div>
-    <div class="seg" role="group" aria-label="게임 속도">
-      <button id="bPause" aria-pressed="false" title="일시정지 (Space)">II</button>
-      <button id="b1x" aria-pressed="true">1×</button>
-      <button id="b2x" aria-pressed="false">2×</button>
+    <div class="stats">
+      <div class="stat"><span>크레딧</span><b id="sFunds">0 CR</b></div>
+      <span id="hackBadge" hidden>HACKED</span>
+      <div class="stat"><span>본부 방어력 <em id="sHpTxt" style="font-style:normal"></em></span><div id="hpWrap"><div id="hpBar"></div></div></div>
+      <div class="stat"><span>웨이브</span><b id="sWave">1</b></div>
+      <div class="stat"><span>적 전력</span><b id="sPower">×1.00</b></div>
+      <div class="stat" id="wxStat"><span id="sWxNext">날씨</span><b id="sWx">맑음</b></div>
+      <div class="stat"><span>처치</span><b id="sKills">0</b></div>
     </div>
-    <button class="ghost" id="bSound">소리 켬</button>
-    <button class="ghost" id="bMenu">작전 종료</button>
+    <div class="ctl">
+      <div class="seg" role="group" aria-label="게임 속도">
+        <button id="bPause" aria-pressed="false" aria-label="일시정지" title="일시정지 (Space)">II</button>
+        <button id="b1x" aria-pressed="true">1×</button>
+        <button id="b2x" aria-pressed="false">2×</button>
+      </div>
+      <button class="ghost" id="bSound">소리 켬</button>
+      <button class="ghost" id="bMenu">작전 종료</button>
+    </div>
   </div>
   <div id="field">
     <canvas id="cv"></canvas>
+    <div class="seg" id="zoom" role="group" aria-label="전장 배율" hidden>
+      <button id="bNear" aria-pressed="true" title="가까이 보기 (Z)">가까이</button>
+      <button id="bWide" aria-pressed="false" title="넓게 보기 (Z)">넓게</button>
+    </div>
     <div id="banner"></div>
     <div id="hint" hidden></div>
     <div class="overlay" id="ovMenu">
@@ -169,8 +227,9 @@ button:focus-visible{outline:2px solid var(--flare);outline-offset:2px}
           <div><b>연구</b>는 여러 개를 동시에 진행할 수 있습니다. 일부는 앞 단계를 마쳐야 열립니다.</div>
           <div><b>날씨</b>는 1~2분마다 바뀌고 양쪽 군대에 똑같이 영향을 줍니다. 비·안개·눈은 명중률, 사거리, 이동 속도를 떨어뜨리고, 강풍은 포탄을 밀어내며, 뇌우에는 낙뢰가 떨어집니다.</div>
           <div><b>공습</b>은 크레딧을 내고 바로 쏠 수 있습니다. 쏜 뒤에는 재사용 대기 시간이 있습니다.</div>
-          <div><b>부대 선택</b>: 아군을 클릭하거나 화면을 드래그해 여러 유닛을 한꺼번에 고른 뒤 전진·정지를 내립니다(Shift+드래그는 추가 선택, H는 전진/정지 전환).</div>
-          <div><b>화면 이동</b>은 우클릭 드래그, 두 손가락 드래그, 미니맵, 마우스 휠, A·D 또는 방향키로 합니다.</div>
+          <div><b>부대 선택</b>: 아군을 누르면 한 기를, 마우스로 화면을 드래그하면 여러 유닛을 한꺼번에 고릅니다. 터치 화면에서는 길게 누른 뒤 밀어서 고릅니다. 고른 뒤 전진·정지를 내립니다(Shift+드래그는 추가 선택, H는 전진/정지 전환).</div>
+          <div><b>화면 이동</b>: 터치 화면에서는 한 손가락으로 밉니다. 마우스는 우클릭 드래그나 휠, 키보드는 A·D 또는 방향키를 씁니다. 미니맵을 눌러도 됩니다.</div>
+          <div><b>확대·축소</b>: 전장 오른쪽 위의 '가까이 / 넓게' 버튼이나 Z 키로 바꿉니다. 터치 화면에서는 두 손가락을 벌리거나 오므립니다.</div>
           <div><b>지뢰·땅굴</b>: 지뢰는 지상 유닛이 밟으면 터지고 폭발에 휘말리면 연쇄 폭발합니다. 땅속 유닛은 공격받지 않으며 흙먼지로만 위치가 드러납니다. 7웨이브부터 적 공병도 땅굴로 후방에 침투해 지뢰를 묻습니다.</div>
         </div>
         <div class="row"><button class="primary" id="bHelpClose">확인</button></div>
@@ -198,7 +257,7 @@ button:focus-visible{outline:2px solid var(--flare);outline-offset:2px}
     </div>
   </div>
   <div id="deck">
-    <div style="min-width:0">
+    <div id="cmd">
       <div id="tabs" role="tablist">
         <button role="tab" data-tab="units" aria-selected="true">유닛</button>
         <button role="tab" data-tab="strikes" aria-selected="false">공습</button>
@@ -346,6 +405,7 @@ function saveBest(){try{localStorage.setItem("sf_best2",JSON.stringify(best))}ca
 // render quality: phones start low (no glow, lower DPR); desktops drop to low after ~2s of long frames.
 const COARSE=matchMedia("(pointer:coarse)").matches, CALM=matchMedia("(prefers-reduced-motion:reduce)").matches;
 const Q={low:COARSE,ema:16,slow:0}, SHAKE=CALM?0:COARSE?.35:.6;
+let zoom=0; try{zoom=localStorage.getItem("sf_zoom")==="1"?1:0}catch(e){}   // 0 = close on the fight, 1 = wide
 const NOOP=()=>{};
 // in-place filter: the sim runs at 50Hz, so avoid allocating fresh arrays every step
 function prune(a,keep){let j=0;for(let i=0;i<a.length;i++)if(keep(a[i]))a[j++]=a[i];a.length=j;}
@@ -364,7 +424,7 @@ function newGame(li){
      funds:START_CR,hq:BASE_HQ,hqMax:BASE_HQ,hacked,kills:0,built:0,bounty:1,buildMul:1,
      wave:0,phase:"break",phaseT:3,spawnQ:[],waveT:0,eHp:1,eSpd:1,
      li,wx:{kind:"clear",k:0,phase:"hold",t:0,dur:45,next:pickWeather(li,"clear"),dir:1,boltT:4,flash:0},
-     cam:0,shake:0,t:0,over:false,sels:[],arm:null,dropFor:null,hover:null,id:1};
+     cam:0,camY:VH,shx:0,shy:0,hitstop:0,stopAt:-9,t:0,over:false,sels:[],arm:null,dropFor:null,hover:null,id:1};
   return G;
 }
 function gy(x){ if(!G)return 40; const a=G.alts;const f=Math.max(0,Math.min(a.length-2,x/2));const i=f|0;return GROUND-(a[i]+(a[i+1]-a[i])*(f-i)); }
@@ -436,7 +496,7 @@ function updateWeather(dt){
 }
 function lightning(){
   const x=G.cam+40+Math.random()*(viewW()-80), y=gy(x);
-  let px=x+(Math.random()-.5)*80, py=-10; const pts=[[px,py]];
+  let px=x+(Math.random()-.5)*80, py=viewTop()-10; const pts=[[px,py]];
   while(py<y){py=Math.min(y,py+18+Math.random()*22);px+=(Math.random()-.5)*26;pts.push([px,py]);}
   G.fx.push({k:"bolt",pts,t:0,life:.35}); G.wx.flash=1;
   explosion(px,gy(px),34,55,0,false);   // side 0: hurts both armies
@@ -479,7 +539,14 @@ function explosion(x,y,r,dmg,side,big,inf=1){
       if(d<r)damage(o,dmg*(1-d/(r*1.6))*(o.veh||o.air?1:inf)); }
     for(const m of G.mines)if(Math.abs(m.x-x)<r*.7)m.fuse=Math.min(m.fuse??.15,.15);   // sympathetic detonation
   }
-  G.shake=Math.min(8,G.shake+r/14);
+  // Camera kick: one push away from the blast that settles within a quarter second. Blasts far off screen don't move the camera.
+  const vw=viewW(), mid=G.cam+vw/2, prox=Math.max(0,1-Math.abs(x-mid)/(vw*.75));
+  if(prox>0&&SHAKE){
+    const k=Math.min(1,r/70)*prox*SHAKE*7;
+    G.shx=Math.max(-6,Math.min(6,G.shx+(x<mid?k:-k))); G.shy=Math.min(5,G.shy+k*.6);
+    // impact frame: a big blast in view holds the simulation for a few frames (desktop quality only, and not back to back)
+    if(r>=50&&prox>.3&&!Q.low&&G.t-G.stopAt>1.2){G.stopAt=G.t;G.hitstop=.06;}
+  }
   sfx(big||r>45?"boomBig":"boom",x);
 }
 function debris(x,y,n){for(let i=0;i<n;i++)G.parts.push({x,y,vx:(Math.random()-.5)*160,vy:-60-Math.random()*140,life:1.2+Math.random(),t:0,k:"chunk",g:320,s:1.5+Math.random()*3,a:Math.random()*6,va:(Math.random()-.5)*14});}
@@ -547,7 +614,7 @@ function update(dt){
     if(p.k==="chunk"){p.a+=p.va*dt;const g=gy(p.x);if(p.y>g){p.y=g;p.vy*=-.3;p.vx*=.5;p.va*=.5;}}}
   prune(G.parts,p=>p.t<p.life); const cap=Q.low?300:800; if(G.parts.length>cap)G.parts.splice(0,G.parts.length-cap);
   for(const t of G.texts){t.t+=dt;t.y-=18*dt} prune(G.texts,t=>t.t<1.6);
-  G.shake*=Math.pow(.02,dt);
+  const settle=Math.pow(1e-7,dt); G.shx*=settle; G.shy*=settle;
   if(G.hq<=0&&!G.over)gameOver();
 }
 function enemyCount(){let n=0;for(const u of G.units)if(u.side<0)n++;return n;}
@@ -780,7 +847,7 @@ function clickItem(k,cancel){
   if(it.cool>0){hint(`${d.name} 재사용까지 ${Math.ceil(it.cool)}초 남았습니다.`,1.4);return;}
   if(!canPay(d.cost)){hint("크레딧이 부족합니다.",1.4);sfx("deny");return;}
   if(k==="falcon"){ if(!nearestAir({x:G.cam,y:0})){hint("적 항공기가 없습니다.",1.6);return;} launch(k,null);return; }
-  G.arm=k; hint(d.target==="ground"?"지상 목표나 지점을 클릭해 발사하세요. (Esc 취소)":"공습할 지점을 클릭하세요. (Esc 취소)");
+  G.arm=k; hint((d.target==="ground"?"지상 목표나 지점을":"공습할 지점을")+(COARSE?" 누르세요. 취소하려면 같은 카드를 다시 누르세요.":" 클릭하세요. (Esc 취소)"));
   renderGrid();
 }
 function disarm(){G.arm=null;hint(null);renderGrid();}
@@ -793,16 +860,17 @@ function launch(k,pt){
   else if(k==="falcon"){shell({k:"falcon",x:left+40,y:gy(Math.max(0,left+40))-10,vx:180,vy:-420,side:1});sfx("missile",G.cam);}
   else if(k==="hail"){
     for(let i=0;i<12;i++){const x=pt.x+(Math.random()-.5)*2*d.r;
-      G.artQ.push({at:G.t+.25*i,fire:()=>{const T=1.2,sx=x-240,sy=-30,g=200;shell({k:"mortar",x:sx,y:sy,vx:240/T,vy:(gy(x)-sy-.5*g*T*T)/T,g,side:1,trail:null});if(Math.random()<.4)sfx("whistle",x);}});}
+      G.artQ.push({at:G.t+.25*i,fire:()=>{const T=1.2,sx=x-240,sy=dropY(x),g=200;shell({k:"mortar",x:sx,y:sy,vx:240/T,vy:(gy(x)-sy-.5*g*T*T)/T,g,side:1,trail:null});if(Math.random()<.4)sfx("whistle",x);}});}
   }else if(k==="smoke"){
-    for(let i=0;i<3;i++){const x=pt.x+(i-1)*d.r*.6,T=1,sx=x-200,sy=-20,g=200;
+    for(let i=0;i<3;i++){const x=pt.x+(i-1)*d.r*.6,T=1,sx=x-200,sy=dropY(x),g=200;
       shell({k:"canister",x:sx,y:sy,vx:200/T,vy:(gy(x)-sy-.5*g*T*T)/T,g,side:1,trail:null});}
     G.artQ.push({at:G.t+1,fire:()=>G.smokes.push({x:pt.x,r:d.r,t:0,life:9})});
   }else if(k==="mine"){
-    for(let i=0;i<5;i++){const x=pt.x+(i-2)*d.r*.45+(Math.random()-.5)*12,T=.9+i*.08,sx=x-180,sy=-20,g=200;
+    for(let i=0;i<5;i++){const x=pt.x+(i-2)*d.r*.45+(Math.random()-.5)*12,T=.9+i*.08,sx=x-180,sy=dropY(x),g=200;
       shell({k:"minelet",x:sx,y:sy,vx:180/T,vy:(gy(x)-sy-.5*g*T*T)/T,g,side:1,trail:null});}
   }else if(k==="thunder"){
-    const alt=Math.min(gy(pt.x),gy(pt.x-400),gy(pt.x+400))-300;
+    // fly low enough to stay inside the frame when the camera is zoomed in on the target
+    const alt=Math.max(Math.min(gy(pt.x),gy(pt.x-400),gy(pt.x+400))-300,viewTop()+24);
     G.flyby.push({k:"bomber",x:pt.x-1200,y:alt,vx:520,t:0,life:5.4,n:0,from:pt.x-d.r-80,onUpdate:f=>{
       while(f.n<16&&f.x>=f.from+f.n*58){f.n++;shell({k:"heavybomb",x:f.x,y:f.y+10,vx:230,vy:10,g:240,side:1,trail:null});}}});
     sfx("jet",pt.x);
@@ -811,18 +879,44 @@ function launch(k,pt){
 }
 
 // ================================================================ rendering
-let W=0,H=0,DPR=1,SCALE=1,cvRect={left:0,top:0},dirty=true,needResize=false;
+// Camera. The view shows VIEWH world px of height with its bottom edge at G.camY, so the sky above is cropped rather than
+// the fight shrunk. G.cam is the left edge. The sky and far ridges are drawn in "sky space": pinned to the bottom of the view.
+let W=0,H=0,DPR=1,SCALE=1,VIEWH=VH,viewT=VH,zoomLv=[VH,VH],cvRect={left:0,top:0},dirty=true,needResize=false;
 // Reassigning canvas.width clears and reallocates the backing store, so only do it when the pixel size really changed.
 function fitCanvas(el,r){const w=Math.round(r.width*DPR),h=Math.round(r.height*DPR);if(el.width!==w||el.height!==h){el.width=w;el.height=h;}}
 function resize(){
   const r=cv.getBoundingClientRect(); cvRect=r; DPR=Math.min(Q.low?1.5:2,window.devicePixelRatio||1);
   if(r.width<10||r.height<10)return;
-  W=r.width;H=r.height;SCALE=H/VH;fitCanvas(cv,r);
+  W=r.width;H=r.height;fitCanvas(cv,r);
+  // Two zoom levels, as visible world heights. Close aims for a soldier (25 world px) about 26 screen px tall;
+  // both keep a minimum stretch of front line on screen, which is what limits a tall, narrow phone.
+  const need=w=>w*H/W, close=Math.min(640,Math.max(Math.min(320,Math.max(240,H/1.04)),need(420)));
+  zoomLv=[close,Math.max(close,Math.min(640,Math.max(VH,need(760))))];
+  VIEWH=viewT=zoomLv[zoom];SCALE=H/VIEWH;
   const mr=mm.getBoundingClientRect(); if(mr.width>0)fitCanvas(mm,mr);
-  dirty=true; if(!G)drawIdle();
+  if(G){clampCam();G.camY=camYTarget();}
+  syncZoomUI();dirty=true; if(!G)drawIdle();
 }
 function viewW(){return SCALE>0&&W>0?W/SCALE:800}
+function viewTop(){return (G?G.camY:VH)-VIEWH}
 function clampCam(){if(!G)return;if(!isFinite(G.cam))G.cam=0;G.cam=Math.max(0,Math.min(G.L.w-viewW(),G.cam));if(G.L.w<viewW())G.cam=(G.L.w-viewW())/2;}
+// The view's bottom edge sits a little below the lowest ground on screen, so high ground is framed like the plains.
+function camYTarget(){const x1=G.cam+viewW();let low=gy(x1);for(let x=G.cam;x<x1;x+=24)low=Math.max(low,gy(x));return Math.min(VH,low+VIEWH*.12);}
+// screen (CSS px on the canvas) -> world
+function wX(px){return G.cam+px/SCALE}
+function wY(py){return viewTop()+py/SCALE}
+// where shells from off-map artillery enter: just above the frame over the target
+function dropY(x){return gy(x)-Math.min(440,VIEWH-20)}
+function setZoom(z){zoom=z?1:0;viewT=zoomLv[zoom];try{localStorage.setItem("sf_zoom",String(zoom))}catch(e){}syncZoomUI();dirty=true;}
+function syncZoomUI(){$("zoom").hidden=!G||zoomLv[0]===zoomLv[1];$("bNear").setAttribute("aria-pressed",zoom?"false":"true");$("bWide").setAttribute("aria-pressed",zoom?"true":"false");}
+// eases VIEWH toward the chosen level, keeping the middle of the screen where it was
+function stepZoom(dt){
+  if(VIEWH===viewT)return;
+  const cx=G.cam+viewW()/2;
+  VIEWH=CALM||Math.abs(viewT-VIEWH)<1?viewT:VIEWH+(viewT-VIEWH)*Math.min(1,dt*12);
+  SCALE=H/VIEWH;G.cam=cx-viewW()/2;clampCam();dirty=true;
+  if(pointer.down&&pointer.mode==="pan"){pointer.sx=pointer.lx;pointer.cam0=G.cam;}   // re-anchor a drag in progress to the new scale
+}
 function farH(x,l){return l===0?150+45*Math.sin(x/260)+30*Math.sin(x/97+2)+18*Math.sin(x/41):80+30*Math.sin(x/180+1)+22*Math.sin(x/73)+10*Math.sin(x/29+3);}
 let skyG=null,sunG=null;   // built once; the sun gradient sits at the origin and is translated into place
 function drawSky(c,vw){
@@ -833,14 +927,17 @@ function drawSky(c,vw){
     sunG.addColorStop(0,"rgba(255,236,190,.95)");sunG.addColorStop(.18,"rgba(255,206,130,.7)");sunG.addColorStop(1,"rgba(255,160,80,0)");
   }
   c.fillStyle=skyG;c.fillRect(0,0,vw,VH);
+  if(VIEWH>VH){c.fillStyle="#231a38";c.fillRect(0,VH-VIEWH-1,vw,VIEWH-VH+2);}   // tall screens see past the top of the gradient
   c.save();c.translate(vw*.68-(G?G.cam*.04:0),VH*.62);
   c.fillStyle=sunG;c.fillRect(-170,-170,340,340);c.fillStyle="#fff1cf";c.beginPath();c.arc(0,0,30,0,7);c.fill();c.restore();
 }
-function drawLayers(c,vw,cam){
+// rise: how far the camera has climbed above the lowest framing; the ridges sink by a fraction of it (vertical parallax)
+function drawLayers(c,vw,cam,rise){
   [["rgba(122,58,74,.85)",GROUND-40,.25,1],["#3b1e2d",GROUND-8,.55,.8]].forEach(([col,base,par,k],L)=>{
-    c.fillStyle=col;c.beginPath();c.moveTo(0,VH);
-    for(let sx=0;sx<=vw+8;sx+=8)c.lineTo(sx,base-farH(cam*par+sx,L)*k);
-    c.lineTo(vw,VH);c.fill();});
+    const b=base+rise*par;
+    c.fillStyle=col;c.beginPath();c.moveTo(0,VH+1);
+    for(let sx=0;sx<=vw+8;sx+=8)c.lineTo(sx,b-farH(cam*par+sx,L)*k);
+    c.lineTo(vw+8,VH+1);c.fill();});
 }
 function drawTree(c,t,x,y){
   const h=t.h; c.fillStyle=INK; c.strokeStyle=INK;
@@ -850,9 +947,10 @@ function drawTree(c,t,x,y){
   else{c.lineWidth=1.2;for(let i=-3;i<=3;i++){line(c,x+i*2,y,x+i*3.5,y-(16+Math.abs(i)*-2)*h);}c.beginPath();c.ellipse(x+1,y-20*h,1.8,5*h,0,0,7);c.fill();}
 }
 function drawGround(c,vw,cam){
-  c.fillStyle=INK;c.beginPath();c.moveTo(cam-4,VH);
-  for(let x=cam-4;x<=cam+vw+8;x+=4)c.lineTo(x,gy(x));
-  c.lineTo(cam+vw+8,VH);c.fill();
+  const floor=G.camY+12;   // a little past the bottom edge, so a camera kick never shows a gap
+  c.fillStyle=INK;c.beginPath();c.moveTo(cam-8,floor);
+  for(let x=cam-8;x<=cam+vw+12;x+=4)c.lineTo(x,gy(x));
+  c.lineTo(cam+vw+12,floor);c.fill();
   c.strokeStyle=INK;c.lineWidth=1.2;c.beginPath();
   for(const g of G.grass){if(g.x<cam-10||g.x>cam+vw+10)continue;const y=gy(g.x);c.moveTo(g.x,y+1);c.lineTo(g.x-1.5,y-g.h);c.moveTo(g.x+1,y+1);c.lineTo(g.x+2.5,y-g.h*.8);}
   c.stroke();
@@ -1039,10 +1137,10 @@ function render(){
   if(!G){drawIdle();return;}
   const vw=viewW();clampCam();
   c.save();c.scale(SCALE,SCALE);
-  drawSky(c,vw);drawLayers(c,vw,G.cam);skyTint(c,vw);
-  // smooth sinusoidal shake (was per-frame random jitter), scaled down on phones and off for reduced motion
-  const a=G.shake*SHAKE, shx=a>.3?Math.sin(G.t*83)*a:0, shy=a>.3?Math.cos(G.t*71)*a*.5:0;
-  c.translate(-G.cam+shx,shy);
+  c.save();c.translate(0,VIEWH-VH);drawSky(c,vw);drawLayers(c,vw,G.cam,VH-G.camY);c.restore();
+  skyTint(c,vw);
+  const ox=-G.cam+G.shx, oy=VIEWH-G.camY+G.shy;   // world -> view, plus the camera kick
+  c.translate(ox,oy);
   drawGround(c,vw,G.cam);drawMines(c,G.cam,vw);
   const vis=u=>u.x>G.cam-80&&u.x<G.cam+vw+80;
   let nVis=0;for(const u of G.units)if(u.side<0&&vis(u))nVis++; glow=!Q.low&&nVis<70;   // glow costs fill-rate; drop it in huge brawls and on low quality
@@ -1059,22 +1157,24 @@ function render(){
   for(const f of G.flyby)if(f.k==="bomber")drawBomber(c,f);
   drawFx(c);
   if(G.wx.kind==="snow"&&G.wx.k>0){c.strokeStyle=`rgba(255,255,255,${.55*G.wx.k})`;c.lineWidth=2;c.beginPath();for(let x=G.cam-4;x<=G.cam+vw+8;x+=6)c.lineTo(x,gy(x)+1);c.stroke();}
-  c.restore(); c.save(); c.scale(SCALE,SCALE); drawWeather(c,vw); c.translate(-G.cam+shx,shy);
+  c.restore(); c.save(); c.scale(SCALE,SCALE); drawWeather(c,vw); c.translate(ox,oy);
   for(const u of G.units)if(vis(u))hpBar(c,u);
   c.font="600 13px 'IBM Plex Mono',monospace";c.textAlign="center";
   for(const t of G.texts){c.globalAlpha=Math.max(0,1-t.t/1.6);c.fillStyle=t.c;c.fillText(t.s,t.x,t.y);}c.globalAlpha=1;
   if(G.arm&&pointer.inside){
-    const d=ITEMS[G.arm], wx=G.cam+pointer.x/SCALE, hit=d.target==="ground"?pickUnit(wx,pointer.y/SCALE,-1,true):null;
+    const d=ITEMS[G.arm], wx=wX(pointer.x), hit=d.target==="ground"?pickUnit(wx,wY(pointer.y),-1,true):null;
     const px=hit?hit.x:wx, py=hit?hit.y-10:gy(wx)-6, R=d.r||24;
     c.strokeStyle=FLARE;c.lineWidth=1.5;
     if(R>30){c.setLineDash([6,5]);c.beginPath();c.moveTo(px-R,gy(px-R));c.lineTo(px+R,gy(px+R));c.stroke();c.setLineDash([]);line(c,px-R,gy(px-R)-10,px-R,gy(px-R)+6);line(c,px+R,gy(px+R)-10,px+R,gy(px+R)+6);}
     c.beginPath();c.arc(px,py,12,0,7);c.stroke();line(c,px-18,py,px-6,py);line(c,px+6,py,px+18,py);line(c,px,py-18,px,py-6);line(c,px,py+6,px,py+18);
   }
-  if(G.dropFor&&pointer.inside){const wx=G.cam+pointer.x/SCALE;c.strokeStyle=FRIEND;c.setLineDash([4,4]);c.lineWidth=1.5;line(c,wx,gy(wx)-140,wx,gy(wx));c.setLineDash([]);}
+  if(G.dropFor&&pointer.inside){const wx=wX(pointer.x);c.strokeStyle=FRIEND;c.setLineDash([4,4]);c.lineWidth=1.5;line(c,wx,gy(wx)-140,wx,gy(wx));c.setLineDash([]);}
   c.restore();
   if(pointer.down&&pointer.drag&&pointer.mode==="box"){   // selection rectangle, in CSS pixels
     const x=Math.min(pointer.bx,pointer.x),y=Math.min(pointer.by,pointer.y),w=Math.abs(pointer.x-pointer.bx),h=Math.abs(pointer.y-pointer.by);
     c.fillStyle="rgba(242,160,61,.1)";c.fillRect(x,y,w,h);c.strokeStyle=FLARE;c.lineWidth=1;c.setLineDash([5,3]);c.strokeRect(x+.5,y+.5,w,h);c.setLineDash([]);
+  }else if(pointer.down&&pointer.held&&!pointer.drag){   // long press took hold: the finger now draws a selection box
+    c.strokeStyle=FLARE;c.lineWidth=2;c.setLineDash([5,4]);c.beginPath();c.arc(pointer.x,pointer.y,26,0,7);c.stroke();c.setLineDash([]);
   }
   drawMinimap();
 }
@@ -1082,37 +1182,39 @@ const wxP=[]; let wxLast=performance.now();
 function skyTint(c,vw){
   const w=G.wx,k=w.k; if(k<=0)return;
   const tint={rain:"rgba(22,26,48,.38)",storm:"rgba(14,16,34,.5)",fog:"rgba(170,160,180,.22)",wind:"rgba(150,92,48,.22)",snow:"rgba(190,200,225,.2)"}[w.kind];
-  if(!tint)return; c.globalAlpha=k; c.fillStyle=tint; c.fillRect(0,0,vw,VH); c.globalAlpha=1;
+  if(!tint)return; c.globalAlpha=k; c.fillStyle=tint; c.fillRect(0,0,vw,VIEWH); c.globalAlpha=1;
 }
 function drawWeather(c,vw){
   const now=performance.now(), dt=Math.min(.05,(now-wxLast)/1000)*(paused?0:speed); wxLast=now;
   const w=G.wx, k=w.k, kind=w.kind, wnd=wind();
   const want=kind==="rain"?260:kind==="storm"?380:kind==="snow"?170:kind==="wind"?90:0;
   const n=Math.round(want*k*(Q.low?.5:1));
-  while(wxP.length<n)wxP.push({x:Math.random()*vw,y:Math.random()*VH,s:Math.random()});
+  const vh=VIEWH;   // weather lives in view space: it fills the frame at any zoom
+  while(wxP.length<n)wxP.push({x:Math.random()*vw,y:Math.random()*vh,s:Math.random()});
   if(wxP.length>n)wxP.length=n;
   const wrap=p=>{if(p.x<0)p.x+=vw;if(p.x>vw)p.x-=vw;};
   if(kind==="rain"||kind==="storm"){
     const vx=wnd*1.4-40, vy=720; c.strokeStyle="rgba(200,215,240,.45)"; c.lineWidth=1; c.beginPath();
-    for(const p of wxP){p.x+=vx*dt;p.y+=vy*dt*(.8+p.s*.4);if(p.y>VH){p.y-=VH;p.x=Math.random()*vw;}wrap(p);
+    for(const p of wxP){p.x+=vx*dt;p.y+=vy*dt*(.8+p.s*.4);if(p.y>vh){p.y%=vh;p.x=Math.random()*vw;}wrap(p);
       c.moveTo(p.x,p.y);c.lineTo(p.x-vx*.018,p.y-14);}
     c.stroke();
   }else if(kind==="snow"){
     c.fillStyle="rgba(250,250,255,.7)";
-    for(const p of wxP){p.x+=(Math.sin(now/700+p.s*9)*14+wnd*.6)*dt;p.y+=(26+p.s*30)*dt;if(p.y>VH){p.y-=VH;p.x=Math.random()*vw;}wrap(p);
+    for(const p of wxP){p.x+=(Math.sin(now/700+p.s*9)*14+wnd*.6)*dt;p.y+=(26+p.s*30)*dt;if(p.y>vh){p.y%=vh;p.x=Math.random()*vw;}wrap(p);
       c.beginPath();c.arc(p.x,p.y,.8+p.s*1.2,0,7);c.fill();}
   }else if(kind==="wind"){
     c.strokeStyle="rgba(230,190,140,.35)"; c.lineWidth=1; c.beginPath();
-    for(const p of wxP){p.x+=w.dir*(380+p.s*260)*dt;wrap(p);c.moveTo(p.x,p.y);c.lineTo(p.x-w.dir*(18+p.s*30),p.y+1);}
+    for(const p of wxP){p.x+=w.dir*(380+p.s*260)*dt;wrap(p);if(p.y>vh)p.y%=vh;c.moveTo(p.x,p.y);c.lineTo(p.x-w.dir*(18+p.s*30),p.y+1);}
     c.stroke();
   }
   if(kind==="fog"&&k>0){
-    const g=c.createLinearGradient(0,VH*.3,0,GROUND);g.addColorStop(0,"rgba(196,186,204,0)");g.addColorStop(1,`rgba(196,186,204,${.62*k})`);
-    c.fillStyle=g;c.fillRect(0,VH*.3,vw,VH*.7);
+    const gl=vh-(VH-GROUND);   // roughly where the ground line sits in the frame
+    const g=c.createLinearGradient(0,vh*.3,0,gl);g.addColorStop(0,"rgba(196,186,204,0)");g.addColorStop(1,`rgba(196,186,204,${.62*k})`);
+    c.fillStyle=g;c.fillRect(0,vh*.3,vw,vh*.7);
     c.fillStyle=`rgba(210,200,218,${.16*k})`;
-    for(let i=0;i<6;i++){const x=((i*260-G.cam*.7+now*.012)%(vw+400)+vw+400)%(vw+400)-200;c.beginPath();c.ellipse(x,GROUND-60-(i%3)*30,180,34,0,0,7);c.fill();}
+    for(let i=0;i<6;i++){const x=((i*260-G.cam*.7+now*.012)%(vw+400)+vw+400)%(vw+400)-200;c.beginPath();c.ellipse(x,gl-60-(i%3)*30,180,34,0,0,7);c.fill();}
   }
-  if(w.flash>0){c.fillStyle=`rgba(235,240,255,${.45*w.flash})`;c.fillRect(0,0,vw,VH);}
+  if(w.flash>0){c.fillStyle=`rgba(235,240,255,${.45*w.flash})`;c.fillRect(0,0,vw,vh);}
 }
 function drawMinimap(){
   const c=mctx,w=mm.width,h=mm.height;c.setTransform(1,0,0,1,0,0);
@@ -1125,9 +1227,10 @@ function drawMinimap(){
 }
 function drawIdle(){
   const c=ctx;c.setTransform(DPR,0,0,DPR,0,0);if(!H)return;
-  const s=H/VH,vw=W/s;c.save();c.scale(s,s);
+  const vw=W/SCALE;c.save();c.scale(SCALE,SCALE);c.translate(0,VIEWH-VH);
   const g=c.createLinearGradient(0,0,0,VH);g.addColorStop(0,"#231a38");g.addColorStop(.6,"#c9573f");g.addColorStop(1,"#ffcf86");c.fillStyle=g;c.fillRect(0,0,vw,VH);
-  drawLayers(c,vw,0);c.fillStyle=INK;c.fillRect(0,GROUND-6,vw,VH);c.restore();
+  if(VIEWH>VH){c.fillStyle="#231a38";c.fillRect(0,VH-VIEWH-1,vw,VIEWH-VH+2);}
+  drawLayers(c,vw,0,0);c.fillStyle=INK;c.fillRect(0,GROUND-6,vw,VH);c.restore();
 }
 
 // ================================================================ icons
@@ -1224,11 +1327,13 @@ function renderInfo(){
     const g=$("uGo"),h=$("uHold"),dr=$("uDrop");
     if(g)g.onclick=()=>{s.halt=false;renderInfo();};
     if(h)h.onclick=()=>{s.halt=true;renderInfo();};
-    if(dr)dr.onclick=()=>{G.dropFor=s;hint(tunnel?"땅굴 침투조가 솟아오를 지점을 클릭하세요. (Esc 취소)":"수송 헬기가 병력을 내릴 지점을 클릭하세요. (Esc 취소)");};
+    if(dr)dr.onclick=()=>{G.dropFor=s;hint((tunnel?"땅굴 침투조가 솟아오를 지점을":"수송 헬기가 병력을 내릴 지점을")+(COARSE?" 누르세요.":" 클릭하세요. (Esc 취소)"));};
     return;
   }
   infoKey="";
-  infoEl.innerHTML=G?`<span class="d">아이콘에 마우스를 올리면 설명이 나옵니다. 아군을 클릭하거나 화면을 드래그해 여러 유닛을 고르면 명령을 내릴 수 있습니다.</span>`:"";
+  infoEl.innerHTML=!G?"":`<span class="d">${COARSE
+    ?"카드를 누르면 생산합니다. 아군을 누르면 명령을 내릴 수 있고, 길게 누른 뒤 밀면 여러 유닛을 고릅니다."
+    :"아이콘에 마우스를 올리면 설명이 나옵니다. 아군을 클릭하거나 화면을 드래그해 여러 유닛을 고르면 명령을 내릴 수 있습니다."}</span>`;
 }
 // halt or advance only the currently selected units
 function orderGroup(halt){const sel=G.sels.filter(u=>!u.dead);for(const u of sel)u.halt=halt;
@@ -1255,50 +1360,63 @@ document.querySelectorAll("#tabs button").forEach(b=>b.addEventListener("click",
   const d=b.querySelector(".dot");if(d)d.remove();buildGrid();}));
 
 // ================================================================ input
-// Left drag / one-finger drag = box select. Right or middle drag / two-finger drag = pan the camera.
-// mode: "box" | "pan". bx,by: box anchor (CSS px). vx: drag velocity (px/ms) for touch momentum; camV: glide speed (world px/s)
-const pointer={x:0,y:0,inside:false,down:false,sx:0,sy:0,cam0:0,drag:false,type:"mouse",btn:0,mode:"box",bx:0,by:0,add:false,vx:0,lx:0,lt:0,camV:0};
-const touches=new Map();   // active pointerId -> clientX on the canvas
-function midX(){let s=0;for(const x of touches.values())s+=x;return s/touches.size;}
+// Mouse: left drag = box select, right or middle drag = pan.
+// Touch: one-finger drag = pan, long press then drag = box select, two fingers = pan, pinch = switch zoom level.
+// mode: "box" | "pan". bx,by: box anchor (CSS px). held: a long press armed the box. vx: drag velocity (px/ms) for touch momentum; camV: glide speed (world px/s)
+const pointer={x:0,y:0,inside:false,down:false,sx:0,sy:0,cam0:0,drag:false,type:"mouse",btn:0,mode:"box",bx:0,by:0,add:false,held:false,pinch:0,vx:0,lx:0,lt:0,camV:0};
+const touches=new Map();   // active pointerId -> [clientX, clientY] on the canvas
+const LONG_PRESS=380; let pressT=0;
+function midX(){let s=0;for(const p of touches.values())s+=p[0];return s/touches.size;}
+function spread(){const [a,b]=[...touches.values()];return b?Math.hypot(a[0]-b[0],a[1]-b[1]):0;}
 // u: a unit, an array of units, or null
 function select(u){if(!G)return;for(const o of G.sels)o.picked=false;G.sels=Array.isArray(u)?u:u?[u]:[];for(const o of G.sels)o.picked=true;dirty=true;renderInfo();}
 function boxSelect(add){
-  const x0=G.cam+Math.min(pointer.bx,pointer.x)/SCALE, x1=G.cam+Math.max(pointer.bx,pointer.x)/SCALE;
-  const y0=Math.min(pointer.by,pointer.y)/SCALE, y1=Math.max(pointer.by,pointer.y)/SCALE;
+  const x0=wX(Math.min(pointer.bx,pointer.x)), x1=wX(Math.max(pointer.bx,pointer.x));
+  const y0=wY(Math.min(pointer.by,pointer.y)), y1=wY(Math.max(pointer.by,pointer.y));
   const hit=G.units.filter(u=>{if(u.side<0||u.dead)return false;const cy=u.air?u.y:u.dig?u.y+8:u.y-(u.veh?10:14);
     return u.x>=x0-8&&u.x<=x1+8&&cy>=y0-12&&cy<=y1+12;});
   select(add?[...new Set([...G.sels.filter(u=>!u.dead),...hit])]:hit);
 }
 function startPan(x,t){Object.assign(pointer,{mode:"pan",sx:x,lx:x,lt:t,cam0:G.cam,vx:0});}
 let cursor="default";
-cv.addEventListener("pointerdown",e=>{if(!G)return;try{cv.setPointerCapture(e.pointerId);}catch(_){}touches.set(e.pointerId,e.clientX);
-  if(touches.size>=2){pointer.drag=true;startPan(midX(),e.timeStamp);return;}   // second finger: switch the gesture to panning
-  const r=cvRect=cv.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
+cv.addEventListener("pointerdown",e=>{if(!G)return;try{cv.setPointerCapture(e.pointerId);}catch(_){}touches.set(e.pointerId,[e.clientX,e.clientY]);
+  clearTimeout(pressT);
+  if(touches.size>=2){pointer.drag=true;pointer.held=false;pointer.pinch=spread();startPan(midX(),e.timeStamp);return;}   // second finger: pan and pinch
+  const r=cvRect=cv.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top, touch=e.pointerType==="touch";
   Object.assign(pointer,{x,y,bx:x,by:y,down:true,sx:e.clientX,sy:e.clientY,cam0:G.cam,drag:false,type:e.pointerType,inside:true,btn:e.button,
-    mode:e.button===0?"box":"pan",add:e.shiftKey,vx:0,lx:e.clientX,lt:e.timeStamp,camV:0});});
+    mode:touch||e.button!==0?"pan":"box",add:e.shiftKey,held:false,vx:0,lx:e.clientX,lt:e.timeStamp,camV:0});
+  // a finger held still turns into a selection box; aiming a strike or a drop point keeps the plain tap
+  if(touch&&!G.arm&&!G.dropFor)pressT=setTimeout(()=>{
+    if(!G||!pointer.down||pointer.drag||touches.size!==1)return;
+    Object.assign(pointer,{mode:"box",held:true,bx:pointer.x,by:pointer.y});dirty=true;
+    if(navigator.vibrate)navigator.vibrate(15);
+  },LONG_PRESS);});
 cv.addEventListener("pointermove",e=>{
-  if(touches.has(e.pointerId))touches.set(e.pointerId,e.clientX);
+  if(touches.has(e.pointerId))touches.set(e.pointerId,[e.clientX,e.clientY]);
   const r=cvRect;pointer.x=e.clientX-r.left;pointer.y=e.clientY-r.top;pointer.inside=true;pointer.type=e.pointerType;
   if(!G)return; dirty=true;
-  if(pointer.down&&pointer.mode==="pan"){const cx=touches.size>=2?midX():e.clientX, dx=cx-pointer.sx;if(Math.abs(dx)>6)pointer.drag=true;
+  if(pointer.down&&pointer.mode==="pan"){const two=touches.size>=2, cx=two?midX():e.clientX, dx=cx-pointer.sx;
+    if(two||Math.hypot(dx,e.clientY-pointer.sy)>8)pointer.drag=true;
+    if(two&&pointer.pinch>0){const k=spread()/pointer.pinch;   // fingers apart = closer, together = wider
+      if(k>1.3||k<.77){if(zoom!==(k>1?0:1))setZoom(k>1?0:1);pointer.pinch=spread();}}
     if(pointer.drag){G.cam=pointer.cam0-dx/SCALE;clampCam();
       const dt=e.timeStamp-pointer.lt;if(dt>0){pointer.vx=pointer.vx*.6+(cx-pointer.lx)/dt*.4;pointer.lx=cx;pointer.lt=e.timeStamp;}}}
   else if(pointer.down){if(Math.hypot(e.clientX-pointer.sx,e.clientY-pointer.sy)>8)pointer.drag=true;}
-  else if(pointer.type==="mouse"){const wx=G.cam+pointer.x/SCALE,wy=pointer.y/SCALE;G.hover=pickUnit(wx,wy,1)||pickUnit(wx,wy,-1);
+  else if(pointer.type==="mouse"){const wx=wX(pointer.x),wy=wY(pointer.y);G.hover=pickUnit(wx,wy,1)||pickUnit(wx,wy,-1);
     const cur=G.arm||G.dropFor?"crosshair":(G.hover&&G.hover.side>0?"pointer":"default");if(cur!==cursor)cv.style.cursor=cursor=cur;}
 });
-cv.addEventListener("pointercancel",e=>{touches.delete(e.pointerId);if(!touches.size){pointer.down=false;pointer.drag=false;dirty=true;}});
+cv.addEventListener("pointercancel",e=>{touches.delete(e.pointerId);clearTimeout(pressT);if(!touches.size){pointer.down=false;pointer.drag=false;pointer.held=false;dirty=true;}});
 cv.addEventListener("pointerup",e=>{
-  touches.delete(e.pointerId);
+  touches.delete(e.pointerId);clearTimeout(pressT);
   if(!G||!pointer.down)return;
   if(touches.size){if(pointer.mode==="pan")startPan(midX(),e.timeStamp);return;}   // a finger is still down: keep panning from it
-  pointer.down=false;dirty=true;pointer.x=e.clientX-cvRect.left;pointer.y=e.clientY-cvRect.top;
+  pointer.down=false;pointer.held=false;dirty=true;pointer.x=e.clientX-cvRect.left;pointer.y=e.clientY-cvRect.top;
   if(pointer.drag){
     if(pointer.mode==="box")boxSelect(pointer.add||e.shiftKey);
     else if(pointer.type!=="mouse"&&e.timeStamp-pointer.lt<80)pointer.camV=-pointer.vx*1000/SCALE;
     return;}
   if(pointer.btn===2){if(G.arm)disarm();G.dropFor=null;select(null);return;}
-  const wx=G.cam+pointer.x/SCALE,wy=pointer.y/SCALE;
+  const wx=wX(pointer.x),wy=wY(pointer.y);
   if(G.arm){const k=G.arm,t=ITEMS[k].target==="ground"?pickUnit(wx,wy,-1,true):null;launch(k,{x:t?t.x:wx,unit:t});return;}
   if(G.dropFor){G.dropFor.dropX=Math.max(80,Math.min(G.L.w-80,wx));G.dropFor.dropSet=true;G.dropFor=null;hint("지점을 지정했습니다.",1.2);return;}
   select(pickUnit(wx,wy,1));
@@ -1311,16 +1429,19 @@ function mmSet(e){pointer.camV=0;const r=mm.getBoundingClientRect();G.cam=(e.cli
 mm.addEventListener("pointerdown",e=>{if(!G)return;mm.setPointerCapture(e.pointerId);mm._d=true;mmSet(e);});
 mm.addEventListener("pointermove",e=>{if(mm._d&&G)mmSet(e);});
 mm.addEventListener("pointerup",()=>{mm._d=false;});
+// Keys are read by physical position (e.code), so the letter shortcuts also work while the Korean input mode is on.
 const keys={};
-addEventListener("keydown",e=>{keys[e.key]=true;
-  if(e.key==="Escape"&&!$("ovHelp").hidden){showHelp(false);return;}
+addEventListener("keydown",e=>{keys[e.code]=true;
+  if(e.code==="Escape"&&!$("ovHelp").hidden){showHelp(false);return;}
   if(!G)return;
-  if(e.key===" "){e.preventDefault();togglePause();}
-  if(e.key==="Escape"){if(G.arm)disarm();else if(G.dropFor){G.dropFor=null;hint(null);}else select(null);}
-  if(e.key==="h"||e.key==="H"){const sel=G.sels.filter(u=>!u.dead);if(sel.length)orderGroup(sel.some(u=>!u.halt));}});
-addEventListener("keyup",e=>{keys[e.key]=false;});
+  if(e.code==="Space"){e.preventDefault();togglePause();}
+  if(e.code==="Escape"){if(G.arm)disarm();else if(G.dropFor){G.dropFor=null;hint(null);}else select(null);}
+  if(e.code==="KeyH"){const sel=G.sels.filter(u=>!u.dead);if(sel.length)orderGroup(sel.some(u=>!u.halt));}
+  if(e.code==="KeyZ"&&!e.repeat&&!e.ctrlKey&&!e.metaKey)setZoom(1-zoom);});
+addEventListener("keyup",e=>{keys[e.code]=false;});
+addEventListener("blur",()=>{for(const k in keys)keys[k]=false;});   // a key held while the window loses focus must not keep scrolling
 function scrollInput(dt){
-  let v=0;if(keys.ArrowLeft||keys.a||keys.A)v--;if(keys.ArrowRight||keys.d||keys.D)v++;
+  let v=0;if(keys.ArrowLeft||keys.KeyA)v--;if(keys.ArrowRight||keys.KeyD)v++;
   if(pointer.inside&&!pointer.down&&pointer.type==="mouse"){if(pointer.x<28)v--;else if(pointer.x>W-28)v++;}
   if(v){G.cam+=v*700*dt;clampCam();pointer.camV=0;}
   else if(pointer.camV){G.cam+=pointer.camV*dt;pointer.camV*=Math.pow(.02,dt);if(Math.abs(pointer.camV)<8)pointer.camV=0;clampCam();}
@@ -1362,7 +1483,9 @@ $("b1x").onclick=()=>setSpeed(1);
 $("b2x").onclick=()=>setSpeed(2);
 $("bResume").onclick=()=>togglePause(false);
 $("bSound").onclick=()=>{soundOn=!soundOn;$("bSound").textContent=soundOn?"소리 켬":"소리 끔";initAudio();};
-function toMenu(){G=null;paused=false;$("ovPause").hidden=true;$("ovOver").hidden=true;$("ovMenu").hidden=false;hint(null);renderMaps();drawIdle();}
+$("bNear").onclick=()=>setZoom(0);
+$("bWide").onclick=()=>setZoom(1);
+function toMenu(){G=null;paused=false;$("app").classList.add("menu");$("ovPause").hidden=true;$("ovOver").hidden=true;$("ovMenu").hidden=false;hint(null);renderMaps();resize();}
 $("bMenu").onclick=()=>{if(G&&!G.over)togglePause(true);else toMenu();};
 $("bQuit").onclick=()=>{if(G&&!G.over)endRun();toMenu();};
 $("bBack").onclick=toMenu;
@@ -1376,9 +1499,9 @@ $("bHack").onclick=()=>{hacked=!hacked;try{localStorage.setItem("sf_hack",hacked
 function start(li){
   initAudio();if(AC&&AC.state==="suspended")AC.resume();
   selLevel=li;newGame(li);paused=false;setSpeed(1);
-  $("ovMenu").hidden=true;$("ovOver").hidden=true;$("ovPause").hidden=true;
+  $("app").classList.remove("menu");$("ovMenu").hidden=true;$("ovOver").hidden=true;$("ovPause").hidden=true;
   tab="units";document.querySelectorAll("#tabs button").forEach(x=>{x.setAttribute("aria-selected",x.dataset.tab==="units"?"true":"false");const d=x.querySelector(".dot");if(d)d.remove();});
-  buildGrid();renderInfo();resize();G.cam=0;
+  buildGrid();renderInfo();G.cam=0;resize();
   banner("준비","첫 웨이브까지 3초",2.2);
 }
 function endRun(){const k=bestKey(selLevel,G.hacked),w=Math.max(1,G.wave);if(!best[k]||w>best[k]){best[k]=w;saveBest();}}
@@ -1414,10 +1537,18 @@ function frame(now){
   // adaptive quality: ~2s of sustained long frames during play switches to the low profile (one-way, so it never flickers)
   if(live&&!Q.low){Q.ema+=(raw-Q.ema)*.05;if(Q.ema>24){if((Q.slow+=dt)>2){Q.low=true;needResize=true;}}else Q.slow=0;}
   if(live){
-    scrollInput(dt);acc+=dt*speed;let n=0;
-    while(acc>=STEP&&n<12){update(STEP);acc-=STEP;n++;}if(n>=12)acc=0;
-    if(++tick%6===0){renderTop();renderGrid();if(G.sels.length&&!hoverItem)renderInfo();}
+    scrollInput(dt);
+    if(G.hitstop>0)G.hitstop-=dt;   // impact frame: the picture holds, the simulation waits
+    else{acc+=dt*speed;let n=0;
+      while(acc>=STEP&&n<12){update(STEP);acc-=STEP;n++;}if(n>=12)acc=0;}
+    if(++tick%6===0||G.over){renderTop();renderGrid();if(G.sels.length&&!hoverItem)renderInfo();}
   }else if(G)scrollInput(dt);
+  if(G){
+    stepZoom(dt);
+    // the camera's height eases after the terrain as the view scrolls or zooms
+    const ty=camYTarget();
+    if(Math.abs(ty-G.camY)>.3){G.camY+=(ty-G.camY)*Math.min(1,dt*8);dirty=true;}else G.camY=ty;
+  }
   // paused / game over: the scene is static, so redraw only when the camera moved or something marked it dirty
   if(G&&(live||dirty||G.cam!==lastCam)){render();lastCam=G.cam;dirty=false;}
   requestAnimationFrame(frame);
@@ -1429,3 +1560,5 @@ renderMaps();resize();drawIdle();renderInfo();
 requestAnimationFrame(frame);
 })();
 </script>
+</body>
+</html>
