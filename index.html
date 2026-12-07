@@ -580,9 +580,13 @@ function update(dt){
     if(!G.spawnQ.length){G.phase="fight";G.phaseT=0;}
   }else if(G.phase==="fight"){
     G.phaseT+=dt;
-    if(enemyCount()<=2||G.phaseT>35){
+    // A wave is "repelled" only when no enemy is left on the field. If the 35s clock runs out first, the next wave
+    // comes anyway and is announced as reinforcements. The pay and the pace are the same either way.
+    const cleared=enemyCount()===0;
+    if(cleared||G.phaseT>35){
       const bonus=40+10*G.wave; G.funds+=bonus; G.phase="break"; G.phaseT=8;
-      banner("","웨이브 "+G.wave+" 격퇴 · 보너스 +"+bonus+" CR · 8초 뒤 다음 웨이브",2.6);
+      banner("",cleared?`웨이브 ${G.wave} 격퇴 · 보너스 +${bonus} CR · 8초 뒤 다음 웨이브`
+                       :`적 증원 접근 · 보급 +${bonus} CR · 8초 뒤 웨이브 ${G.wave+1}`,2.6);
     }
   }
   // builds & cooldowns
