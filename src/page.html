@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Silhouette Front 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=IBM+Plex+Sans+KR:wght@400;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* 한 화면 상황판: 위 상태 줄, 가운데 3D 전장, 아래 지휘 덱(탭 + 생산 카드 + 미니맵). 황혼 한 가지 분위기로 고정. */
+:root{
+  --dusk-ink:#0a090c;      /* deepest panel, terrain */
+  --deck:#15131a;          /* command deck surface */
+  --deck-2:#1f1b25;        /* raised controls */
+  --line:#352d3a;          /* hairlines */
+  --paper:#efe4d6;         /* primary text, warm */
+  --muted:#a4948c;         /* secondary text */
+  --flare:#f2a03d;         /* accent: signal flare amber */
+  --friend:#f3f0ea;        /* own forces: chalk white */
+  --enemy:#b8ff3c;         /* hostile forces: neon */
+  --hostile:#e2533f;       /* danger (HQ damage, low funds) */
+  --ok:#8fcf7a;
+  --f-display:"Saira Stencil One","Impact","Arial Narrow",sans-serif;
+  --f-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  color-scheme:dark;
+  scrollbar-color:var(--line) transparent;
+}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--dusk-ink);color:var(--paper);font:14px/1.45 var(--f-body);overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
+button{font:inherit;color:inherit}
+button:focus-visible{outline:2px solid var(--flare);outline-offset:2px}
+#app{height:100%;height:100dvh;display:flex;flex-direction:column}
+/* Fixed-height panels: text changes must never resize #field (that reallocates the canvas and makes the screen jump). */
+/* The readouts scroll sideways when they don't fit; the controls never scroll away. */
+#top{display:flex;align-items:center;gap:18px;padding:6px 16px;padding:calc(6px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 6px max(16px,env(safe-area-inset-left,0px));background:var(--dusk-ink);border-bottom:1px solid var(--line);contain:layout paint}
+.stats{display:flex;align-items:center;gap:18px;flex:1 1 auto;min-width:0;padding-right:18px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent)}
+.stats::-webkit-scrollbar{display:none}
+.ctl{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.brand{font-family:var(--f-display);font-size:18px;letter-spacing:.06em;color:var(--flare);white-space:nowrap}
+.stat{display:flex;flex-direction:column;line-height:1.1;min-width:0;flex:0 0 auto}
+#wxStat{min-width:10.5em}
+.stat b{font:600 15px var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat span{font-size:11px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+#hpWrap{width:150px;height:8px;background:var(--deck-2);border-radius:1px;overflow:hidden;margin-top:3px}
+#hpBar{height:100%;width:100%;background:var(--ok);transform-origin:left;transition:transform .2s}
+#hpBar.low{background:var(--hostile)}
+.seg{display:flex;border:1px solid var(--line);border-radius:3px;overflow:hidden}
+.seg button{background:var(--deck);border:0;padding:5px 10px;cursor:pointer;font:600 12px var(--f-mono)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--flare);color:var(--dusk-ink)}
+.ghost{background:transparent;border:1px solid var(--line);border-radius:3px;padding:5px 10px;cursor:pointer;font-size:12px}
+.ghost:hover{border-color:var(--flare)}
+.ghost:disabled{opacity:.4;cursor:default}
+#field{position:relative;flex:1;min-height:0;contain:layout paint}
+#gl,#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#cv{cursor:default;touch-action:none}   /* 3D 화면 위에 겹친 2D 판: 체력 막대·숫자·선택 상자, 그리고 모든 조작을 받는다 */
+#vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 52%,rgba(226,60,40,.72));opacity:0}   /* 본부가 피해를 입으면 가장자리가 붉어진다 */
+#eye{position:absolute;top:10px;right:max(10px,env(safe-area-inset-right,0px));z-index:2;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+#eye button{font-family:var(--f-body)}
+#eye .seg button{background:rgba(21,19,26,.86)}
+#eye .seg button[aria-pressed="true"]{background:var(--flare)}
+#banner{position:absolute;left:50%;top:18%;transform:translateX(-50%);font-family:var(--f-display);font-size:clamp(28px,5vw,54px);letter-spacing:.08em;color:var(--paper);text-shadow:0 2px 0 var(--dusk-ink);pointer-events:none;opacity:0;transition:opacity .4s;white-space:nowrap}
+#banner small{display:block;text-align:center;font:600 13px var(--f-body);letter-spacing:.2em;color:var(--flare)}
+#banner.show{opacity:1}
+#hint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:rgba(10,9,12,.82);border:1px solid var(--flare);color:var(--paper);padding:6px 14px;border-radius:3px;font-size:13px;pointer-events:none;max-width:calc(100% - 32px);text-align:center}
+#deck{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:12px;padding:8px 16px 10px;padding:8px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:var(--deck);border-top:1px solid var(--line);contain:layout paint}
+#cmd{min-width:0}
+#tabs{display:flex;gap:2px;margin-bottom:6px}
+#tabs button{background:transparent;border:0;border-bottom:2px solid transparent;padding:3px 10px 4px;cursor:pointer;color:var(--muted);font-weight:600;font-size:13px}
+#tabs button[aria-selected="true"]{color:var(--paper);border-bottom-color:var(--flare)}
+#tabs .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--flare);margin-left:5px;vertical-align:2px}
+/* Fixed height with room for the scrollbar, so switching tabs never changes the deck height (and never reallocates the canvas). */
+#grid{touch-action:pan-x;display:flex;align-items:flex-start;gap:6px;height:92px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin}
+.item{position:relative;flex:0 0 92px;height:78px;background:var(--deck-2);border:1px solid var(--line);border-radius:3px;cursor:pointer;padding:0;overflow:hidden;text-align:left}
+.item:hover{border-color:var(--muted)}
+.item canvas{position:absolute;left:0;top:0;width:92px;height:46px}
+.item .nm{position:absolute;left:6px;bottom:17px;font-size:11.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;right:4px}
+.item .cs{position:absolute;left:6px;bottom:3px;font:500 11px var(--f-mono);color:var(--flare);font-variant-numeric:tabular-nums}
+.item .q{position:absolute;right:5px;top:4px;font:600 11px var(--f-mono);background:var(--flare);color:var(--dusk-ink);border-radius:2px;padding:0 4px}
+.item .pg{position:absolute;left:0;bottom:0;height:3px;background:var(--friend);width:100%;transform:scaleX(0);transform-origin:left}
+.item .cool{position:absolute;inset:0 0 auto 0;height:46px;background:rgba(10,9,12,.6);transform-origin:top;pointer-events:none}
+.item.locked{opacity:.35;cursor:not-allowed}
+.item.poor .cs{color:var(--hostile)}
+.item.armed{background:var(--flare);color:var(--dusk-ink)}
+.item.armed .cs{color:var(--dusk-ink)}
+.item.done{opacity:.4}
+.item.done .cs{color:var(--ok)}
+.hack{background:transparent;border:1px dashed var(--line);border-radius:3px;padding:9px 14px;cursor:pointer;font:600 13px var(--f-mono);letter-spacing:.06em;color:var(--muted)}
+.hack:hover{border-color:var(--hostile)}
+.hack[aria-pressed="true"]{border-style:solid;border-color:var(--hostile);color:var(--hostile);background:rgba(226,83,63,.1)}
+#hackBadge{font:600 11px var(--f-mono);letter-spacing:.12em;color:var(--dusk-ink);background:var(--hostile);padding:2px 7px;border-radius:2px}
+.cmdcol{flex:0 0 auto;display:flex;flex-direction:column;gap:4px;justify-content:center;padding-left:4px}
+.cmdcol button{font-size:12px;white-space:nowrap}
+#info{margin-top:6px;font-size:12.5px;line-height:1.4;color:var(--muted);height:36px;overflow:hidden;display:flex;gap:10px;align-items:center}
+#info>*{flex:none;white-space:nowrap}
+#info .d{flex:1 1 auto;min-width:0;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#info b{color:var(--paper)}
+#info .ubar{width:90px;height:5px;background:var(--line)}
+#info .ubar i{display:block;height:100%;background:var(--friend)}
+#side{display:flex;flex-direction:column;gap:4px;min-width:0}
+#bFront{align-self:flex-start;padding:3px 10px}
+#mm{width:100%;height:64px;background:var(--dusk-ink);border:1px solid var(--line);border-radius:2px;cursor:pointer;display:block}
+#side .legend{display:flex;gap:10px;font-size:11px;color:var(--muted)}
+#side .legend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:0}
+.overlay{touch-action:pan-y;overscroll-behavior:contain;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,9,12,.72);z-index:5;overflow:auto}
+.sheet{width:min(760px,100%);background:var(--deck);border:1px solid var(--line);padding:24px;border-radius:4px;display:flex;flex-direction:column;gap:16px;max-height:100%;overflow:auto}
+.sheet h1{font-family:var(--f-display);font-weight:400;font-size:clamp(34px,6vw,56px);letter-spacing:.05em;margin:0;line-height:1;color:var(--paper);text-wrap:balance}
+.sheet h1 em{font-style:normal;color:var(--enemy)}
+.sheet h1 small{font-size:clamp(17px,3vw,28px);color:var(--flare)}
+.sheet h2{font-family:var(--f-display);font-weight:400;font-size:30px;letter-spacing:.05em;margin:0}
+.sheet p{margin:0;color:var(--muted);max-width:62ch}
+.maps{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
+.map{background:var(--deck-2);border:1px solid var(--line);border-radius:3px;padding:0;cursor:pointer;text-align:left;overflow:hidden;display:flex;flex-direction:column}
+.map canvas{width:100%;height:64px;display:block}
+.map div{padding:8px 10px;display:flex;flex-direction:column;gap:1px}
+.map b{font-size:14px}
+.map span{font-size:11.5px;color:var(--muted)}
+.map[aria-pressed="true"]{border-color:var(--flare);box-shadow:inset 0 0 0 1px var(--flare)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.primary{background:var(--flare);color:var(--dusk-ink);border:0;border-radius:3px;padding:10px 22px;font-weight:700;cursor:pointer;font-size:15px;letter-spacing:.04em}
+.primary:hover{filter:brightness(1.08)}
+.howto{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px 18px;font-size:12.5px;color:var(--muted)}
+.howto b{color:var(--paper);font-weight:600}
+.howbtn{padding:9px 14px;font:600 13px var(--f-mono);letter-spacing:.06em}
+#ovHelp{z-index:6}
+#ovHelp .howto{grid-template-columns:1fr;gap:10px;font-size:13.5px}
+.sheet p.credit{border-top:1px solid var(--line);padding-top:12px;font-size:12px;letter-spacing:.02em;color:var(--muted)}
+.credit cite{font-style:italic;color:var(--paper)}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.kv div{background:var(--deck-2);padding:10px 12px;border-radius:3px}
+.kv span{display:block;font-size:11px;color:var(--muted);letter-spacing:.06em}
+.kv b{font:600 20px var(--f-mono);font-variant-numeric:tabular-nums}
+@media (max-width:720px){
+  #deck{grid-template-columns:minmax(0,1fr);gap:6px}
+  #side{order:-1}
+  #mm{height:40px}
+  #side .legend{display:none}
+  .brand{display:none}
+  #top,.stats{gap:12px}
+  #hpWrap{width:90px}
+  .sheet{padding:18px 16px}
+  .maps{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+}
+/* Small screens: the menu takes the whole screen. The empty status strip and deck behind it only cost room. */
+@media (max-width:720px),(max-height:480px){#app.menu #top,#app.menu #deck{display:none}}
+/* Phone held upright: readouts on one row, controls on their own row below so pause is always on screen. */
+@media (max-width:720px) and (orientation:portrait){
+  #top{flex-wrap:wrap;row-gap:6px}
+  .stats{flex-basis:100%}
+  .ctl{flex:1 0 100%;justify-content:flex-end}
+}
+/* Fingers need bigger targets than a mouse pointer. */
+@media (pointer:coarse){
+  .seg button{min-width:44px;min-height:44px}
+  #top .ghost,.sheet .ghost,.sheet .hack{min-height:44px}
+  #tabs button{min-height:38px;padding:6px 14px}
+  #info .ghost{min-height:32px}
+}
+/* Phone held sideways: every pixel of height goes to the battlefield. Tabs stand beside the cards, the minimap fills its column. */
+@media (max-height:480px) and (orientation:landscape){
+  #top{padding-top:calc(3px + env(safe-area-inset-top,0px));padding-bottom:3px;gap:12px}
+  .stats{gap:12px}
+  .brand{display:none}
+  #hpWrap{width:90px}
+  .seg button{min-height:38px}
+  #top .ghost{min-height:38px}
+  #deck{grid-template-columns:minmax(0,1fr) 150px;gap:8px;padding-top:4px;padding-bottom:calc(4px + env(safe-area-inset-bottom,0px))}
+  #cmd{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"tabs grid" "info info";column-gap:6px}
+  #tabs{grid-area:tabs;flex-direction:column;gap:0;margin:0}
+  #tabs button{flex:1;min-height:0;padding:0 12px;border-bottom:0;border-radius:3px;text-align:left}
+  #tabs button[aria-selected="true"]{background:var(--deck-2)}
+  #grid{grid-area:grid}
+  #info{grid-area:info;margin-top:3px;height:30px}
+  #info .d{-webkit-line-clamp:1}
+  #side{order:0}
+  #mm{flex:1;height:auto;min-height:0}
+  #side .legend{display:none}
+}
+/* touch browsers draw the scrollbar over the content, so the card row needs no spare room for it */
+@media (max-height:480px) and (orientation:landscape) and (pointer:coarse){#grid{height:80px}}
+@media (max-width:720px){#side{flex-direction:row;align-items:stretch}#mm{flex:1;width:auto;min-width:0}#bFront{align-self:stretch}}
+@media (max-height:480px) and (orientation:landscape){#side{flex-direction:column}#mm{width:100%}}
+@media (pointer:coarse){#bFront{min-height:38px}.item .q{padding:4px 9px;font-size:13px}}
+#banner.alert{color:var(--hostile)}
+@media (prefers-reduced-motion:reduce){#banner{transition:none}}
+</style>
+</head>
+<body>
+
+<div id="app" class="menu">
+  <div id="top">
+    <div class="brand">SILHOUETTE FRONT</div>
+    <div class="stats">
+      <div class="stat"><span>크레딧</span><b id="sFunds">0 CR</b></div>
+      <span id="hackBadge" hidden>HACKED</span>
+      <div class="stat"><span>본부 방어력 <em id="sHpTxt" style="font-style:normal"></em></span><div id="hpWrap"><div id="hpBar"></div></div></div>
+      <div class="stat"><span>웨이브</span><b id="sWave">1</b></div>
+      <div class="stat"><span>적 전력</span><b id="sPower">×1.00</b></div>
+      <div class="stat" id="wxStat"><span id="sWxNext">날씨</span><b id="sWx">맑음</b></div>
+      <div class="stat"><span>처치</span><b id="sKills">0</b></div>
+    </div>
+    <div class="ctl">
+      <div class="seg" role="group" aria-label="게임 속도">
+        <button id="bPause" aria-pressed="false" aria-label="일시정지" title="일시정지 (Space)">II</button>
+        <button id="b1x" aria-pressed="true">1×</button>
+        <button id="b2x" aria-pressed="false">2×</button>
+      </div>
+      <button class="ghost" id="bSound">소리 켬</button>
+      <button class="ghost" id="bMenu">작전 종료</button>
+    </div>
+  </div>
+  <div id="field">
+    <canvas id="gl" aria-hidden="true"></canvas>
+    <div id="vig"></div>
+    <canvas id="cv"></canvas>
+    <div id="eye" hidden>
+      <div class="seg" id="views" role="group" aria-label="보는 각도"></div>
+      <div class="seg" role="group" aria-label="전장 배율">
+        <button id="bNear" aria-pressed="true" title="가까이 보기 (Z)">가까이</button>
+        <button id="bWide" aria-pressed="false" title="넓게 보기 (Z)">넓게</button>
+      </div>
+    </div>
+    <div id="banner"></div>
+    <div id="hint" hidden></div>
+    <div class="overlay" id="ovMenu">
+      <div class="sheet">
+        <h1>SILHOUETTE <em>FRONT</em> <small>3D</small></h1>
+        <p>해 질 녘 국경선을 지키는 방어 작전입니다. 흰색이 우리 부대, 형광색이 적입니다. 오른쪽에서 몰려오는 적의 공세를 막으세요. 적이 우리 팀 본부에 도착하면 방어력이 깎이고, 방어력이 0이 되면 게임이 종료됩니다(작전 실패).</p>
+        <div class="maps" id="maps"></div>
+        <div class="row"><button class="primary" id="bStart">작전 개시</button><button class="ghost howbtn" id="bHow" aria-haspopup="dialog">HOW TO PLAY</button><button class="ghost howbtn qual">화질: 자동</button><button class="hack" id="bHack" aria-pressed="false" title="크레딧이 무한인 상태로 시작합니다. 기록은 일반 모드와 따로 저장됩니다.">HACKED 모드 · 크레딧 ∞</button><span id="bestTxt" style="color:var(--muted);font-size:12.5px"></span></div>
+        <p class="credit">This game is inspired by <cite>Shadez: The Black Operations</cite> by Sean Cooper (creator of Boxhead).</p>
+      </div>
+    </div>
+    <div class="overlay" id="ovHelp" hidden role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+      <div class="sheet">
+        <h2 id="helpTitle">HOW TO PLAY</h2>
+        <div class="howto">
+          <div><b>유닛</b>은 누를 때마다 대기열에 추가되고, 앞뒤로 흩어져 스스로 전진하며 싸웁니다. 카드를 우클릭하거나 카드의 숫자를 누르면 취소하고 환불받습니다.</div>
+          <div><b>부대 선택</b>: 아군을 누르면 한 기를, 마우스로 화면을 드래그하면 여러 유닛을 고릅니다(Shift는 추가 선택). 터치 화면에서는 길게 누른 뒤 밀어서 고릅니다.</div>
+          <div><b>명령</b>: 고른 유닛은 전진·정지(H)하거나 원하는 자리로 보낼 수 있습니다. 땅을 우클릭하거나, '이동 지점' 버튼을 누른 뒤 땅을 누르세요. 도착하면 그 자리를 지킵니다. 이동 중에는 명중률이 떨어지고 로켓병은 쏘지 못합니다.</div>
+          <div><b>연구</b>는 여러 개를 동시에 진행할 수 있습니다. 일부는 앞 단계를 마쳐야 열립니다.</div>
+          <div><b>공습</b>은 크레딧을 내고 바로 쏠 수 있습니다. 카드를 누르면 땅에 범위가 표시되고, 누른 자리에 떨어집니다. 쏜 뒤에는 재사용 대기 시간이 있습니다.</div>
+          <div><b>날씨</b>는 1~2분마다 바뀌고 양쪽 군대에 똑같이 영향을 줍니다. 비·안개·눈은 명중률, 사거리, 이동 속도를 떨어뜨리고, 강풍은 포탄을 밀어내며, 뇌우에는 낙뢰가 떨어집니다.</div>
+          <div><b>지뢰·땅굴</b>: 지뢰는 진격로를 가로막는 띠로 묻히고, 가까이 지나가면 터지며 연쇄 폭발합니다. 땅속 유닛은 공격받지 않으며 흙먼지로만 위치가 드러납니다. 7웨이브부터 적 공병도 땅굴로 후방에 침투해 지뢰를 묻습니다.</div>
+          <div><b>화면 — 마우스·키보드</b>: 우클릭 드래그나 A·D·W·S(방향키)로 이동, 휠이나 Z로 확대·축소, 가운데 버튼 드래그나 Q·E로 회전, V로 각도 바꾸기, F로 전선 보기. 미니맵을 눌러도 됩니다.</div>
+          <div><b>화면 — 터치</b>: 한 손가락으로 밀어 이동, 두 손가락으로 확대·축소와 회전.</div>
+        </div>
+        <div class="row"><button class="primary" id="bHelpClose">확인</button></div>
+      </div>
+    </div>
+    <div class="overlay" id="ovOver" hidden>
+      <div class="sheet">
+        <h2>전선 붕괴</h2>
+        <p id="ovSub">본부 방어력이 모두 소진되었습니다.</p>
+        <div class="kv">
+          <div><span>도달 웨이브</span><b id="rWave">1</b></div>
+          <div><span>적 처치</span><b id="rKills">0</b></div>
+          <div><span>생산한 병력</span><b id="rBuilt">0</b></div>
+          <div><span>최고 기록</span><b id="rBest">1</b></div>
+        </div>
+        <div class="row"><button class="primary" id="bRetry">다시 도전</button><button class="ghost" id="bBack">작전 지도로</button></div>
+      </div>
+    </div>
+    <div class="overlay" id="ovPause" hidden>
+      <div class="sheet" style="width:min(420px,100%)">
+        <h2>일시정지</h2>
+        <p>전장은 멈춰 있습니다. 재개하려면 Space나 아래 버튼을 누르세요.</p>
+        <div class="row"><button class="primary" id="bResume">재개</button><button class="ghost" id="bQuit">작전 종료</button><button class="ghost qual">화질: 자동</button></div>
+      </div>
+    </div>
+  </div>
+  <div id="deck">
+    <div id="cmd">
+      <div id="tabs" role="tablist">
+        <button role="tab" data-tab="units" aria-selected="true">유닛</button>
+        <button role="tab" data-tab="strikes" aria-selected="false">공습</button>
+        <button role="tab" data-tab="rd" aria-selected="false">연구</button>
+      </div>
+      <div id="grid"></div>
+      <div id="info"></div>
+    </div>
+    <div id="side">
+      <canvas id="mm"></canvas>
+      <button class="ghost" id="bFront" title="전선으로 화면 옮기기 (F)">전선 보기</button>
+      <div class="legend"><span><i style="background:var(--friend)"></i>아군</span><span><i style="background:var(--enemy)"></i>적군</span><span><i style="background:var(--flare)"></i>현재 시야</span></div>
+    </div>
+  </div>
+</div>
+
+<script>/*JS*/</script>
+</body>
+</html>
