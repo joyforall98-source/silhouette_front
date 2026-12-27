@@ -146,6 +146,7 @@ export function createView(canvas, { low = false } = {}) {
   const groundMat = material({ rim: 0, map: grain }), propMat = material({ rim: 0.35, sway: 0.0011 }), grassMat = material({ rim: 0, snow: 0.6, sway: 0.03, side: T.DoubleSide });
   let W = null; // 지금 세계: { G, grp, H }
   function setWorld(G) {
+    if (W && W.G.li === G.li) { wipe(); W.G = G; cam.y = null; return W; } // 지형은 맵 번호로만 정해지므로 같은 맵이면 다시 만들지 않는다
     if (W) { scene.remove(W.grp); W.grp.traverse((o) => { if (o.isInstancedMesh) o.dispose(); else if (o.geometry && o.userData.own) o.geometry.dispose(); }); } wipe();
     const grp = new T.Group(), L = G.L, look = LOOK[G.li], F = FIELD + 30, gc = look.g.map(lin); let seed = G.li * 977 + 13; const r = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
     const H = (x, z) => { // 전장 안은 계산과 같은 높이, 뒤로는 언덕이 솟고 앞으로는 낮아진다
