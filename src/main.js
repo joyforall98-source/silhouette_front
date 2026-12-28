@@ -208,7 +208,7 @@ function toMenu() { S = G = null; paused = false; sel = []; arm = null; show('ov
 $('bMenu').onclick = () => (G && !G.over ? togglePause(true) : toMenu()); $('bQuit').onclick = () => { if (G && !G.over) saveRun(); toMenu(); }; $('bBack').onclick = toMenu; $('bRetry').onclick = $('bStart').onclick = () => start(level);
 function showHelp(v) { $('ovHelp').hidden = !v; $(v ? 'bHelpClose' : 'bHow').focus(); } $('bHow').onclick = () => showHelp(true); $('bHelpClose').onclick = () => showHelp(false); $('ovHelp').onclick = (e) => { if (e.target === e.currentTarget) showHelp(false); };
 $('bHack').onclick = () => { hacked = !hacked; store.set('hack', hacked); renderMaps(); };
-const QN = { auto: '자동', high: '높음', low: '낮음' }; function setQuality(q) { quality = q; store.set('quality', q); document.querySelectorAll('.qual').forEach((b) => (b.textContent = '화질: ' + QN[q])); view.setLow(q === 'low' || (q === 'auto' && COARSE)); ema = 16; slow = 0; }
+const QN = { auto: '자동', high: '높음', low: '낮음' }; function setQuality(q) { quality = q; store.set('quality', q); document.querySelectorAll('.qual').forEach((b) => (b.textContent = '화질: ' + QN[q])); view.setLow(q === 'low' || (q === 'auto' && COARSE)); ema = 16; slow = 0; needResize = true; }
 document.querySelectorAll('.qual').forEach((b) => (b.onclick = () => setQuality({ auto: 'high', high: 'low', low: 'auto' }[quality])));
 function renderMaps() {
   const box = $('maps'); box.innerHTML = '';
@@ -222,8 +222,10 @@ function renderMaps() {
 let stage = null; function demo() { if (stage && stage.li === level) return; stage = createSim(level).G; view.setWorld(stage); Object.assign(view.goal, { x: stage.L.w * 0.3, z: -20, dist: 620, yaw: -0.35, pitch: 0.2 }); view.snap(); }
 
 // ── 반복
-let last = performance.now(), acc = 0, tick = 0, ema = 16, slow = 0; const UI = { sel: [], aim: null };
-function resize() { needResize = false; const r = cv.getBoundingClientRect(); if (r.width < 10 || r.height < 10) return; W = r.width; H = r.height; DPR = Math.min(2, devicePixelRatio || 1); const fit = (el, b) => { const w = Math.round(b.width * DPR), h = Math.round(b.height * DPR); if (el.width !== w || el.height !== h) { el.width = w; el.height = h; } }; fit(cv, r); const m = mm.getBoundingClientRect(); if (m.width) fit(mm, m); view.resize(W, H); }
+let last = performance.now(), acc = 0, tick = 0, ema = 16, slow = 0, still = 0; // still: 멈춘 화면을 그린 시간(초)
+for (const t of ['pointerdown', 'pointermove', 'wheel', 'keydown']) addEventListener(t, () => (still = 0), { capture: true, passive: true });
+ const UI = { sel: [], aim: null };
+function resize() { needResize = false; still = 0; const r = cv.getBoundingClientRect(); if (r.width < 10 || r.height < 10) return; W = r.width; H = r.height; DPR = Math.min(2, devicePixelRatio || 1); const fit = (el, b) => { const w = Math.round(b.width * DPR), h = Math.round(b.height * DPR); if (el.width !== w || el.height !== h) { el.width = w; el.height = h; } }; fit(cv, r); const m = mm.getBoundingClientRect(); if (m.width) fit(mm, m); view.resize(W, H); }
 function frame(now) {
   requestAnimationFrame(frame); const raw = Math.min(100, now - last), dt = raw / 1000; last = now; if (needResize) resize(); if (!W) return;
   if (!G) { view.goal.x = (stage.L.w * (0.5 + 0.3 * Math.sin(now / 38000))); view.render({ dtSim: dt, dtReal: dt, alpha: 1, ui: UI }); return; }
@@ -235,7 +237,8 @@ function frame(now) {
   if (P.in && !P.down && P.type === 'mouse' && !paused) { hover = view.pickUnit(P.x, P.y, 1, { r: 24 }) || view.pickUnit(P.x, P.y, -1, { r: 24 }); const c = arm ? 'crosshair' : hover && hover.side > 0 ? 'pointer' : 'default'; if (c !== cursor) cv.style.cursor = cursor = c; } else if (!P.in) hover = null;
   if (sel.some((u) => u.dead)) { sel = sel.filter((u) => !u.dead); renderInfo(); } if (arm && ((arm.drop && (arm.drop.dead || arm.drop.state !== 'move')) || (arm.move && !sel.length))) disarm();
   UI.sel = sel; UI.aim = arm && P.in && (P.type === 'mouse' || P.down) && P.mode !== 'two' ? aimPoint(P.x, P.y) : null; if (UI.aim && arm.k) UI.aim.bad = !G.hacked && G.funds < ITEMS[arm.k].cost;
-  view.render({ dtSim: sim, dtReal: dt, alpha: clamp(acc / STEP, 0, 1), ui: UI }); overlay();
+  // 일시정지하고 2초 동안 조작이 없으면 같은 장면을 다시 그리지 않는다 (누르거나 움직이면 바로 다시 그린다)
+  still = paused ? still + dt : 0; if (still < 2) { view.render({ dtSim: sim, dtReal: dt, alpha: clamp(acc / STEP, 0, 1), ui: UI }); overlay(); }
   if (tick++ % 6 === 0) { const span = view.spanX(); G.focus.x = view.cam.x; G.focus.w = clamp(span, 300, 1600); Object.assign(audio.ear, { x: view.cam.x, z: view.cam.z, yaw: view.cam.yaw, span: clamp(span, 350, 1600) }); audio.ambience(G.wx, live); renderTop(); renderGrid(); if (sel.length && !hoverItem) renderInfo(); minimap(); }
   $('vig').style.opacity = view.alarm.toFixed(2); if (overT) { overT += dt; if (overT > 2.6) { overT = 0; showOver(); } }
 }
