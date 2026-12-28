@@ -225,12 +225,12 @@ let stage = null; function demo() { if (stage && stage.li === level) return; sta
 let last = performance.now(), acc = 0, tick = 0, ema = 16, slow = 0, still = 0; // still: 멈춘 화면을 그린 시간(초)
 for (const t of ['pointerdown', 'pointermove', 'wheel', 'keydown']) addEventListener(t, () => (still = 0), { capture: true, passive: true });
  const UI = { sel: [], aim: null };
-function resize() { needResize = false; still = 0; const r = cv.getBoundingClientRect(); if (r.width < 10 || r.height < 10) return; W = r.width; H = r.height; DPR = Math.min(2, devicePixelRatio || 1); const fit = (el, b) => { const w = Math.round(b.width * DPR), h = Math.round(b.height * DPR); if (el.width !== w || el.height !== h) { el.width = w; el.height = h; } }; fit(cv, r); const m = mm.getBoundingClientRect(); if (m.width) fit(mm, m); view.resize(W, H); }
+function resize() { needResize = false; still = 0; const r = cv.getBoundingClientRect(); if (r.width < 10 || r.height < 10) return; W = r.width; H = r.height; DPR = Math.min(view.Q.low ? 1.5 : 2, devicePixelRatio || 1); const fit = (el, b) => { const w = Math.round(b.width * DPR), h = Math.round(b.height * DPR); if (el.width !== w || el.height !== h) { el.width = w; el.height = h; } }; fit(cv, r); const m = mm.getBoundingClientRect(); if (m.width) fit(mm, m); view.resize(W, H); }
 function frame(now) {
   requestAnimationFrame(frame); const raw = Math.min(100, now - last), dt = raw / 1000; last = now; if (needResize) resize(); if (!W) return;
   if (!G) { view.goal.x = (stage.L.w * (0.5 + 0.3 * Math.sin(now / 38000))); view.render({ dtSim: dt, dtReal: dt, alpha: 1, ui: UI }); return; }
   const live = !G.over && !paused; let sim = 0;
-  if (live && quality === 'auto' && view.Q.scale === 1) { ema += (raw - ema) * 0.05; if (ema > 25) { if ((slow += dt) > 2) { view.setLow(true, view.Q.low ? 0.75 : 1); slow = 0; ema = 16; } } else slow = 0; } // 2초 넘게 느리면 가벼운 화질로, 그래도 느리면 해상도까지 낮춘다 (다시 올리지는 않는다)
+  if (live && quality === 'auto' && view.Q.scale === 1) { ema += (raw - ema) * 0.05; if (ema > 25) { if ((slow += dt) > 2) { view.setLow(true, view.Q.low ? 0.75 : 1); needResize = true; slow = 0; ema = 16; } } else slow = 0; } // 2초 넘게 느리면 가벼운 화질로, 그래도 느리면 해상도까지 낮춘다 (다시 올리지는 않는다)
   if (live || G.over) { if (hitstop > 0) hitstop -= dt; else sim = dt * (G.over ? 0.35 : speed); }
   if (live) { acc += sim; let n = 0; while (acc >= STEP && n < 12) { S.update(STEP); acc -= STEP; n++; } if (n >= 12) acc = 0; } if (!G) return;
   if (!paused) steer(dt); for (const t of texts) t.t += sim; texts = texts.filter((t) => t.t < 1.6);
